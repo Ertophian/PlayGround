@@ -16,16 +16,22 @@
   world[5][4]=0;
   for(let y=11;y<=13;y++) for(let x=15;x<=18;x++) world[y][x]=1;
   const isWall=(x,y)=>!world[Math.floor(y)] || world[Math.floor(y)][Math.floor(x)]!==0;
+  const office={x1:1,y1:5,x2:5,y2:9};
+  const isOffice=(x,y)=>x>=office.x1&&x<office.x2+1&&y>=office.y1&&y<office.y2+1;
   const player={x:3.5,y:7.5,angle:0,health:100,battery:100,ammo:18,reserve:200, crouch:false, flashlight:true};
-  const spawnPoints=[{x:17.2,y:7.5},{x:12,y:3.2},{x:11.5,y:11.2},{x:4,y:3.5}];
-  let enemies=[], gameOn=false, ended=false, paused=false, elapsed=0, last=performance.now(), fireAt=0, spawnAt=12, flash=0, shotKick=0, kills=0, soundOn=true, footTimer=0, hitAt=0, toastAt=0, audioCtx=null;
+  const spawnPoints=[{x:17.2,y:7.5},{x:12,y:3.2},{x:11.5,y:11.2}];
+  const patrolPoints=[{x:17,y:7},{x:14,y:7},{x:12,y:3},{x:9,y:6},{x:10,y:11},{x:7,y:7},{x:6,y:7}];
+  let enemies=[], gameOn=false, ended=false, paused=false, elapsed=0, last=performance.now(), fireAt=0, spawnAt=12, enemySerial=0, flash=0, shotKick=0, kills=0, soundOn=true, footTimer=0, hitAt=0, toastAt=0, audioCtx=null;
   const keys={};
   const notice=(text,sub='')=>{ $('notice').innerHTML=`${text} <span>${sub}</span>`; $('notice').classList.add('show'); toastAt=performance.now()+2200; };
   function beep(freq=130,dur=.08,type='square',vol=.035){ if(!soundOn)return; try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)(); const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type=type;o.frequency.value=freq;g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);}catch(e){} }
   function spawnEnemy(initial=false){
     const choices=spawnPoints.filter(p=>Math.hypot(p.x-player.x,p.y-player.y)>6 && !enemies.some(e=>Math.hypot(p.x-e.x,p.y-e.y)<2));
     const p=initial?choices.sort((a,b)=>Math.hypot(b.x-player.x,b.y-player.y)-Math.hypot(a.x-player.x,a.y-player.y))[0]:choices[Math.floor(Math.random()*choices.length)]||spawnPoints[0];
-    enemies.push({x:p.x,y:p.y,kind:Math.random()<.25?'rabbit':'bear',speed:.48+Math.random()*.13,next:0,attack:0,stun:0});
+    const kinds=['rabbit','bear','jester'];
+    const kind=kinds[enemySerial%kinds.length];
+    enemySerial++;
+    enemies.push({x:p.x,y:p.y,kind,speed:.38+Math.random()*.12,next:0,attack:0,stun:0,patrol:Math.floor(Math.random()*patrolPoints.length),lastOffice:0,guarded:0,hp:1});
     if(gameOn) notice('MOTION DETECTED','— CHECK YOUR SIX');
   }
   function startGame(){
@@ -44,7 +50,7 @@
   function clearShot(x1,y1,x2,y2){let d=Math.hypot(x2-x1,y2-y1),steps=Math.ceil(d*12);for(let i=1;i<steps;i++){let t=i/steps;if(isWall(x1+(x2-x1)*t,y1+(y2-y1)*t))return false;}return true;}
   function movePlayer(dt){
     let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d?1:0)-(keys.a?1:0);
-    if(keys.arrowleft)player.angle-=1.9*dt;if(keys.arrowright)player.angle+=1.9*dt;
+    if(keys.arrowleft||keys.q)player.angle-=1.9*dt;if(keys.arrowright||keys.e)player.angle+=1.9*dt;
     if(!f&&!s)return;
     const mag=Math.hypot(f,s);f/=mag;s/=mag;
     const crouch=keys.control||keys.c;player.crouch=crouch;
@@ -58,11 +64,26 @@
   function moveEnemies(now,dt){
     for(const e of enemies){
       if(e.stun>0){e.stun-=dt;continue;}
-      if(Math.hypot(e.x-player.x,e.y-player.y)<1.02){if(now>e.attack){e.attack=now+1250;player.health=Math.max(0,player.health-(player.crouch?7:13));hitAt=now;beep(52,.24,'sawtooth',.07);$('damageFlash').style.opacity='.6';setTimeout(()=>$('damageFlash').style.opacity='0',130);notice('CONTACT!','— CREATE DISTANCE');}continue;}
-      if(now>e.next){e.next=now+(player.crouch?1.15:.66);const path=nextStep(e.x,e.y,player.x,player.y);if(path){let dx=path.x+.5-e.x,dy=path.y+.5-e.y,d=Math.hypot(dx,dy);e.x+=dx/d*.18;e.y+=dy/d*.18;}}
-      // A little advance per frame keeps motion smooth but avoids clipping walls.
-      const d=Math.hypot(player.x-e.x,player.y-e.y),hear=keys.shift&&!player.crouch?1.25:1;
-      if(d<5&&clearShot(e.x,e.y,player.x,player.y)){let step=Math.min(e.speed*hear*dt,.025),dx=(player.x-e.x)/d*step,dy=(player.y-e.y)/d*step;if(!isWall(e.x+dx,e.y))e.x+=dx;if(!isWall(e.x,e.y+dy))e.y+=dy;}
+      const d=Math.hypot(player.x-e.x,player.y-e.y),inOffice=isOffice(player.x,player.y);
+
+      // The office is a protected boundary: monsters cannot enter or damage the player inside it.
+      if(isOffice(e.x,e.y)){
+        if(!inOffice){
+          e.guarded=0;
+          e.patrol=(e.patrol+1+Math.floor(Math.random()*2))%patrolPoints.length;
+        } else {
+          const gate={x:6,y:7};
+          if(now>e.next){e.next=now+900;const path=nextStep(e.x,e.y,gate.x,gate.y);if(path){const dx=path.x+.5-e.x,dy=path.y+.5-e.y,pd=Math.hypot(dx,dy);if(pd>.05){e.x+=dx/pd*.10;e.y+=dy/pd*.10;}}}
+          continue;
+        }
+      }
+
+      if(d<1.02){if(now>e.attack&&(!inOffice)){e.attack=now+1250;player.health=Math.max(0,player.health-(player.crouch?7:13));hitAt=now;beep(52,.24,'sawtooth',.07);$('damageFlash').style.opacity='.6';setTimeout(()=>$('damageFlash').style.opacity='0',130);notice('CONTACT!','— CREATE DISTANCE');}continue;}
+      const seen=d<5&&clearShot(e.x,e.y,player.x,player.y);
+      if(seen&&!inOffice){e.guarded=now+2200;e.patrol=-1;}
+      const target=seen||e.guarded>now?{x:player.x,y:player.y}:patrolPoints[e.patrol]||patrolPoints[0];
+      if(now>e.next){e.next=now+(player.crouch?1.35:.78);const path=nextStep(e.x,e.y,target.x,target.y);if(path){let dx=path.x+.5-e.x,dy=path.y+.5-e.y,pd=Math.hypot(dx,dy);if(pd>.05){e.x+=dx/pd*.12;e.y+=dy/pd*.12;}}}
+      if(seen||e.guarded>now){const hear=keys.shift&&!player.crouch?1.25:1,step=Math.min(e.speed*hear*dt,.018),dd=Math.max(.01,Math.hypot(player.x-e.x,player.y-e.y));if(inOffice&&d<2.2){e.guarded=0;e.patrol=(e.patrol+1)%patrolPoints.length;continue;}let dx=(player.x-e.x)/dd*step,dy=(player.y-e.y)/dd*step;if(!isWall(e.x+dx,e.y)&&!isOffice(e.x+dx,e.y))e.x+=dx;if(!isWall(e.x,e.y+dy)&&!isOffice(e.x,e.y+dy))e.y+=dy;}else if(Math.hypot(e.x-target.x,e.y-target.y)<.8){e.patrol=(e.patrol+1+Math.floor(Math.random()*2))%patrolPoints.length;e.next=now+1500;}
     }
   }
   function nextStep(sx,sy,tx,ty){
@@ -111,7 +132,7 @@
       const dark=dist>6&&!player.flashlight,glow=dark?1:clamp(1-dist/11,.25,1);ctx.save();ctx.translate(cx,baseY);if(e.stun>0)ctx.rotate(Math.sin(performance.now()/28)*.06);ctx.globalAlpha=clamp(1-(dist-8)*.075,.38,1);
       // long shadow
       ctx.fillStyle='#02030480';ctx.beginPath();ctx.ellipse(0,1,size*.38,size*.075,0,0,TAU);ctx.fill();
-      const fur=e.kind==='bear'?'#514238':'#45544c',fur2=e.kind==='bear'?'#78644e':'#758777';
+      const fur=e.kind==='bear'?'#514238':e.kind==='jester'?'#5f4a52':'#45544c',fur2=e.kind==='bear'?'#78644e':e.kind==='jester'?'#9b6c72':'#758777';
       // legs and blocky old mascot suit
       ctx.fillStyle='#171715';ctx.fillRect(-bodyW*.36,-size*.34,bodyW*.27,size*.33);ctx.fillRect(bodyW*.1,-size*.34,bodyW*.27,size*.33);
       ctx.fillStyle=fur;ctx.beginPath();ctx.roundRect(-bodyW*.43,-size*.69,bodyW*.86,size*.50,size*.11);ctx.fill();
@@ -132,7 +153,8 @@
     const mins=Math.min(360,Math.floor(elapsed/180*360)),hour=12+Math.floor(mins/60),minute=mins%60,display=hour%12||12;$('clock').innerHTML=`${display}:${String(minute).padStart(2,'0')} <em>${hour>=12?'AM':'AM'}</em>`;
     const threat=clamp(Math.round(enemies.length+Math.max(0,2-player.health/45)),0,4);$('threatText').textContent=['LOW','GUARDED','ELEVATED','HIGH','CRITICAL'][threat];$('threatText').style.color=threat>2?'#ee7560':threat>1?'#dfaa57':'#92b27b';document.querySelectorAll('.threat-bars i').forEach((el,i)=>el.classList.toggle('on',i<threat));
     if(toastAt&&now>toastAt){$('notice').classList.remove('show');toastAt=0;}
-    $('footStatus').textContent=enemies.length?`${enemies.length} MOVEMENT SIGNATURE${enemies.length>1?'S':''} · TRACKING`:'MOTION TRACKING ACTIVE';drawMap();
+    const status=isOffice(player.x,player.y)?'OFFICE SECURED · DOORWAY UNLOCKED':(enemies.length?`${enemies.length} MOVEMENT SIGNATURE${enemies.length>1?'S':''} · TRACKING`:'MOTION TRACKING ACTIVE');
+    $('footStatus').textContent=status;drawMap();
   }
   function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(gameOn&&!paused){elapsed+=dt;if(elapsed>=180){elapsed=180;finish(true);}movePlayer(dt);moveEnemies(now,dt);if(player.flashlight&&player.battery>0)player.battery=Math.max(0,player.battery-dt*1.45);else player.battery=Math.min(100,player.battery+dt*.42);if(elapsed>spawnAt&&enemies.length<4){spawnEnemy();spawnAt=elapsed+15+Math.random()*11;}if(player.health<=0)finish(false);shotKick=Math.max(0,shotKick-dt*5);flash=Math.max(0,flash-dt);}
     render();updateHud(now);requestAnimationFrame(frame);
@@ -144,7 +166,7 @@
   document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
   document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&gameOn&&!paused)player.angle+=e.movementX*.0022;});
   canvas.addEventListener('dblclick',()=>{if(gameOn&&canvas.requestPointerLock)canvas.requestPointerLock();});
-  document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;btn.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>keys[k]=false));});
+  document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;btn.addEventListener('pointerdown',e=>{e.preventDefault();if(k==='r'){reload();return;}keys[k]=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{if(k!=='r')keys[k]=false;}));});
   $('mobileFlash').addEventListener('pointerdown',e=>{e.preventDefault();player.flashlight=!player.flashlight;});$('mobileCrouch').addEventListener('pointerdown',e=>{e.preventDefault();keys.control=!keys.control;$('mobileCrouch').style.background=keys.control?'#8a6a37':'#111a';});$('mobileFire').addEventListener('pointerdown',e=>{e.preventDefault();shoot();});$('mobileFire').addEventListener('pointerup',()=>{});
   let firing=false;const fireLoop=()=>{if(firing){shoot();requestAnimationFrame(fireLoop);}};$('mobileFire').addEventListener('pointerdown',()=>{firing=true;fireLoop();});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('mobileFire').addEventListener(ev,()=>firing=false));
   requestAnimationFrame(frame);
