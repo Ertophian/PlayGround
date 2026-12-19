@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#070708" />
+  <title>THE HOLLOW FREQUENCY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game" aria-label="The Hollow Frequency first-person horror game">
+    <canvas id="view" width="480" height="270" aria-label="Game view"></canvas>
+    <div class="film-grain"></div><div class="vignette"></div><div class="scanlines"></div>
+    <div id="hud" class="hidden">
+      <div class="hud-top"><span class="brand">HOLLOW<span class="red"> / </span>FREQ.</span><span id="zone-name">ST. ORISON / SUBLEVEL 03</span><span id="clock">02:17 AM</span></div>
+      <div class="objective"><span class="objective-mark">◆</span><span id="objective-text">Find the source of the humming.</span></div>
+      <div class="reticle"><i></i><b></b></div>
+      <div class="hud-bottom"><div class="status"><span class="status-label">COMPOSURE</span><span class="meter"><i id="composure-bar"></i></span></div><div id="prompt" class="prompt"></div><div class="controls-hint"><kbd>W A S D</kbd> MOVE &nbsp; <kbd>E</kbd> INTERACT &nbsp; <kbd>SHIFT</kbd> RUN</div></div>
+      <div id="sound-cue" class="sound-cue"></div>
+    </div>
+    <section id="menu" class="screen">
+      <div class="menu-backdrop"></div><div class="menu-content">
+        <div class="eyebrow"><span class="eyebrow-line"></span> AN INTERACTIVE NIGHTMARE <span class="eyebrow-line"></span></div>
+        <h1>THE HOLLOW<br><em>FREQUENCY</em></h1>
+        <p class="tagline">Some things hear you thinking.</p>
+        <div class="menu-actions"><button id="start-button" class="primary">DESCEND <span>↘</span></button><button id="settings-button">SETTINGS</button><button id="about-button">FIELD NOTES</button></div>
+        <div class="menu-foot"><span>ST. ORISON RELAY STATION · 1987</span><span>HEADPHONES RECOMMENDED</span></div>
+      </div>
+      <div class="menu-side">ARCHIVE COPY&nbsp; &nbsp; NO. 03—17</div>
+    </section>
+    <section id="pause" class="screen hidden"><div class="panel"><div class="eyebrow">SIGNAL SUSPENDED</div><h2>TAKE A BREATH.</h2><p>The dark is still listening.</p><button id="resume-button" class="primary">RETURN TO THE SIGNAL</button><button id="pause-settings-button">SETTINGS</button><button id="quit-button">RETURN TO TITLE</button></div></section>
+    <section id="settings" class="screen hidden"><div class="panel settings-panel"><button class="back-button" id="settings-back">← BACK</button><div class="eyebrow">TUNE THE EXPERIENCE</div><h2>SETTINGS</h2><label>LOOK SENSITIVITY <span id="sensitivity-value">1.0×</span><input id="sensitivity" type="range" min="0.3" max="2.2" value="1" step="0.1"></label><label>MASTER VOLUME <span id="volume-value">70%</span><input id="volume" type="range" min="0" max="1" value="0.7" step="0.05"></label><label>VISUAL GRAIN <span id="grain-value">65%</span><input id="grain" type="range" min="0" max="1" value="0.65" step="0.05"></label><button id="fullscreen-button">TOGGLE FULLSCREEN</button><p class="tiny-note">WASD to move · mouse to look · E to examine · Shift to run · Esc to pause</p></div></section>
+    <section id="field-notes" class="screen hidden"><div class="panel notes-panel"><button class="back-button" id="notes-back">← BACK</button><div class="eyebrow">INCIDENT 03—17 / REDACTED</div><h2>FIELD NOTES</h2><p>December 14, 1987. The St. Orison listening station has gone quiet. The last transmission was not a distress call. It was a choir singing from beneath the bedrock.</p><p>You are Mara Venn, a retrieval specialist. Your brother Elias was the night engineer. He has been missing for eleven days.</p><p class="note-quote">“If the walls begin to answer, don't answer back.”</p><p class="tiny-note">A short, atmospheric first-person horror experience. Find the records. Learn the sequence. Decide what deserves to be heard.</p></div></section>
+    <section id="letterbox" class="hidden"><div></div><div id="scene-caption"></div><div></div></section>
+    <section id="modal" class="hidden"><article class="document"><button id="close-modal" aria-label="Close">×</button><div id="modal-kicker" class="eyebrow"></div><h2 id="modal-title"></h2><div id="modal-body"></div><div class="document-footer">ST. ORISON / INTERNAL USE ONLY <span>PRESS E TO CLOSE</span></div></article></section>
+    <section id="ending" class="screen hidden"><div class="panel ending-panel"><div class="eyebrow">TRANSMISSION TERMINATED</div><h2 id="ending-title"></h2><p id="ending-copy"></p><div id="ending-stats"></div><button id="restart-button" class="primary">BEGIN AGAIN</button><button id="title-button">RETURN TO TITLE</button></div></section>
+    <div id="toast" class="toast"></div>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
