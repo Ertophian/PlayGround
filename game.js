@@ -19,8 +19,23 @@
   const office={x1:1,y1:5,x2:5,y2:9};
   const isOffice=(x,y)=>x>=office.x1&&x<office.x2+1&&y>=office.y1&&y<office.y2+1;
   const player={x:3.5,y:7.5,angle:0,health:100,battery:100,ammo:18,reserve:200, crouch:false, flashlight:true};
-  const spawnPoints=[{x:17.2,y:7.5},{x:12,y:3.2},{x:11.5,y:11.2}];
-  const patrolPoints=[{x:17,y:7},{x:14,y:7},{x:12,y:3},{x:9,y:6},{x:10,y:11},{x:7,y:7},{x:6,y:7}];
+  const spawnPoints=[{x:17.2,y:7.5},{x:12,y:3.2},{x:11.5,y:11.2},{x:8.5,y:6.5}];
+  const patrolPoints=[{x:17,y:7},{x:14,y:7},{x:12,y:3},{x:9,y:6},{x:10,y:11},{x:7,y:7},{x:6,y:7},{x:12,y:10},{x:17,y:8}];
+
+  // Diner furnishings are independent of the wall grid. Tables and chairs stay readable
+  // at distance and block movement just enough to create room-scale obstacles.
+  const scenery=[
+    {kind:'table',x:7.3,y:6.8,r:.38},{kind:'chair',x:7.85,y:6.35,r:.18,rot:.15},
+    {kind:'table',x:8.8,y:8.4,r:.38},{kind:'chair',x:9.35,y:8.65,r:.18,rot:2.8},
+    {kind:'table',x:12.8,y:6.9,r:.38},{kind:'chair',x:13.35,y:6.55,r:.18,rot:.05},
+    {kind:'table',x:14.7,y:7.9,r:.38},{kind:'chair',x:15.3,y:7.55,r:.18,rot:-.8},
+    {kind:'table',x:10.3,y:10.4,r:.38},{kind:'chair',x:9.75,y:10.7,r:.18,rot:2.4},
+    {kind:'chair',x:12.2,y:11.25,r:.18,rot:-.4},{kind:'chair',x:11.2,y:10.05,r:.18,rot:1.6},
+    {kind:'stage',x:11.1,y:3.15,r:.62},{kind:'stageCurtain',x:10.55,y:2.75,r:.48},
+    {kind:'stageCurtain',x:12.05,y:2.75,r:.48},{kind:'speaker',x:9.55,y:3.15,r:.22},
+    {kind:'speaker',x:13.05,y:3.15,r:.22}
+  ];
+  const isScenerySolid=(x,y)=>scenery.some(s=>s.kind!=='stageCurtain'&&Math.hypot(x-s.x,y-s.y)<(s.r||.25));
   let enemies=[], gameOn=false, ended=false, paused=false, elapsed=0, last=performance.now(), fireAt=0, spawnAt=12, enemySerial=0, flash=0, shotKick=0, kills=0, soundOn=true, footTimer=0, hitAt=0, toastAt=0, audioCtx=null;
   const keys={};
   const notice=(text,sub='')=>{ $('notice').innerHTML=`${text} <span>${sub}</span>`; $('notice').classList.add('show'); toastAt=performance.now()+2200; };
@@ -57,8 +72,9 @@
     const run=(keys.shift&&!crouch)?1.8:1;const speed=(crouch?1.35:2.25)*run;
     const dx=(Math.cos(player.angle)*f-Math.sin(player.angle)*s)*speed*dt,dy=(Math.sin(player.angle)*f+Math.cos(player.angle)*s)*speed*dt;
     const radius=.20;
-    if(!isWall(player.x+dx+Math.sign(dx)*radius,player.y))player.x+=dx;
-    if(!isWall(player.x,player.y+dy+Math.sign(dy)*radius))player.y+=dy;
+    const nextX=player.x+dx+Math.sign(dx)*radius,nextY=player.y+dy+Math.sign(dy)*radius;
+    if(!isWall(nextX,player.y)&&!isScenerySolid(nextX,player.y))player.x+=dx;
+    if(!isWall(player.x,nextY)&&!isScenerySolid(player.x,nextY))player.y+=dy;
     footTimer+=dt*(run>1?1.7:1);if(footTimer>=(crouch?1.1:.48)){footTimer=0;if(!crouch)beep(run>1?48:38,.025,'sine',run>1?.018:.007);}
   }
   function moveEnemies(now,dt){
@@ -83,7 +99,7 @@
       if(seen&&!inOffice){e.guarded=now+2200;e.patrol=-1;}
       const target=seen||e.guarded>now?{x:player.x,y:player.y}:patrolPoints[e.patrol]||patrolPoints[0];
       if(now>e.next){e.next=now+(player.crouch?1.35:.78);const path=nextStep(e.x,e.y,target.x,target.y);if(path){let dx=path.x+.5-e.x,dy=path.y+.5-e.y,pd=Math.hypot(dx,dy);if(pd>.05){e.x+=dx/pd*.12;e.y+=dy/pd*.12;}}}
-      if(seen||e.guarded>now){const hear=keys.shift&&!player.crouch?1.25:1,step=Math.min(e.speed*hear*dt,.018),dd=Math.max(.01,Math.hypot(player.x-e.x,player.y-e.y));if(inOffice&&d<2.2){e.guarded=0;e.patrol=(e.patrol+1)%patrolPoints.length;continue;}let dx=(player.x-e.x)/dd*step,dy=(player.y-e.y)/dd*step;if(!isWall(e.x+dx,e.y)&&!isOffice(e.x+dx,e.y))e.x+=dx;if(!isWall(e.x,e.y+dy)&&!isOffice(e.x,e.y+dy))e.y+=dy;}else if(Math.hypot(e.x-target.x,e.y-target.y)<.8){e.patrol=(e.patrol+1+Math.floor(Math.random()*2))%patrolPoints.length;e.next=now+1500;}
+      if(seen||e.guarded>now){const hear=keys.shift&&!player.crouch?1.25:1,step=Math.min(e.speed*hear*dt,.018),dd=Math.max(.01,Math.hypot(player.x-e.x,player.y-e.y));if(inOffice&&d<2.2){e.guarded=0;e.patrol=(e.patrol+1)%patrolPoints.length;continue;}let dx=(player.x-e.x)/dd*step,dy=(player.y-e.y)/dd*step;if(!isWall(e.x+dx,e.y)&&!isOffice(e.x+dx,e.y)&&!isScenerySolid(e.x+dx,e.y))e.x+=dx;if(!isWall(e.x,e.y+dy)&&!isOffice(e.x,e.y+dy)&&!isScenerySolid(e.x,e.y+dy))e.y+=dy;}else if(Math.hypot(e.x-target.x,e.y-target.y)<.8){e.patrol=(e.patrol+1+Math.floor(Math.random()*2))%patrolPoints.length;e.next=now+1500;}
     }
   }
   function nextStep(sx,sy,tx,ty){
