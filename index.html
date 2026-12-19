@@ -19,6 +19,22 @@
       <div class="reticle"><i></i><b></b></div>
       <div class="hud-bottom"><div class="status"><span class="status-label">COMPOSURE</span><span class="meter"><i id="composure-bar"></i></span></div><div id="prompt" class="prompt"></div><div class="weapon-hud"><span>AK-47</span><b id="ammo-count">30 / 120</b></div><div class="controls-hint"><kbd>W A S D</kbd> MOVE &nbsp; <kbd>C</kbd> CROUCH &nbsp; <kbd>E</kbd> INTERACT &nbsp; <kbd>R</kbd> RELOAD &nbsp; <kbd>LMB</kbd> FIRE</div></div>
       <div id="sound-cue" class="sound-cue"></div>
+      <div id="mobile-controls" class="mobile-controls" aria-label="Touch controls">
+        <div class="move-pad">
+          <button class="touch-button move-up" data-key="KeyW" aria-label="Move forward">▲</button>
+          <button class="touch-button move-left" data-key="KeyA" aria-label="Move left">◀</button>
+          <button class="touch-button move-down" data-key="KeyS" aria-label="Move backward">▼</button>
+          <button class="touch-button move-right" data-key="KeyD" aria-label="Move right">▶</button>
+        </div>
+        <div class="action-pad">
+          <button class="touch-button small-action" data-key="ShiftLeft" aria-label="Run">RUN</button>
+          <button class="touch-button small-action" data-key="KeyC" aria-label="Crouch">CROUCH</button>
+          <button class="touch-button fire-action" data-action="fire" aria-label="Fire">FIRE</button>
+          <button class="touch-button small-action reload-action" data-action="reload" aria-label="Reload">RELOAD</button>
+          <button class="touch-button small-action interact-action" data-action="interact" aria-label="Interact">USE</button>
+        </div>
+      </div>
+      <div id="look-zone" class="look-zone" aria-label="Drag to look"></div>
     </div>
     <section id="menu" class="screen">
       <div class="menu-backdrop"></div><div class="menu-content">
