@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#080b10">
+  <title>Night Shift: After Hours</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">N</span><div><b>NIGHTWATCH</b><small>FAZBEAR'S FAMILY DINER · SECURITY</small></div></div>
+      <div class="shift"><span class="live-dot"></span> NIGHT 01 <i></i> SHIFT IN PROGRESS</div>
+      <button id="soundBtn" class="icon-btn" aria-label="Toggle sound">♫ <span>SOUND</span></button>
+    </header>
+    <section class="stage-wrap">
+      <canvas id="game" width="960" height="540" aria-label="First person survival game"></canvas>
+      <div class="vignette"></div><div class="scanlines"></div>
+      <div class="crosshair"><i></i><i></i></div>
+      <div class="top-hud">
+        <div class="time-card"><small>LOCAL TIME</small><strong id="clock">12:00 <em>AM</em></strong></div>
+        <div class="objective"><small>PRIMARY OBJECTIVE</small><strong id="objective">SURVIVE UNTIL 6:00 AM</strong></div>
+        <div class="threat-card"><small>THREAT LEVEL</small><strong><span id="threatText">LOW</span><span class="threat-bars"><i></i><i></i><i></i><i></i></span></strong></div>
+      </div>
+      <div class="notice" id="notice">NIGHT SHIFT STARTED <span>— KEEP YOUR EYES OPEN</span></div>
+      <div class="bottom-hud">
+        <div class="status-panel"><div class="status-title"><span>VITALS</span><span id="healthNum">100%</span></div><div class="bar"><i id="healthBar"></i></div><div class="status-title second"><span>FLASHLIGHT</span><span id="batteryNum">100%</span></div><div class="bar battery"><i id="batteryBar"></i></div></div>
+        <div class="weapon-panel"><div class="weapon-icon">⌁</div><div><small>SERVICE WEAPON</small><strong>GLOCK <b>18</b></strong><span id="weaponMode">SEMI-AUTO · READY</span></div><div class="ammo"><strong id="ammo">18</strong><small>/ <span id="reserve">200</span></small></div></div>
+        <div class="map-panel"><div class="map-label">FACILITY MAP <span>● YOU</span></div><canvas id="map" width="112" height="78"></canvas></div>
+      </div>
+      <div class="damage-flash" id="damageFlash"></div>
+      <div class="overlay" id="overlay">
+        <div class="briefing" id="briefing">
+          <div class="eyebrow"><span></span> FAZBEAR'S FAMILY DINER · 1987</div>
+          <h1>THE NIGHT<br><em>ISN'T OVER.</em></h1>
+          <p>One shift. One dark building. And something moving in the halls.</p>
+          <div class="brief-stats"><div><small>SHIFT LENGTH</small><b>6 HOURS <i>·</i> 3 MIN</b></div><div><small>ISSUED AMMO</small><b>200 ROUNDS</b></div><div><small>YOUR POST</small><b>SECURITY WING</b></div></div>
+          <button id="startBtn" class="start-btn">BEGIN NIGHT SHIFT <span>→</span></button>
+          <div class="controls"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> RUN</span><span><b>CTRL</b> CROUCH</span><span><b>F</b> FLASHLIGHT</span><span><b>CLICK</b> FIRE</span><span><b>R</b> RELOAD</span></div>
+          <small class="disclaimer">FICTIONAL SURVIVAL GAME · NO CONNECTION TO REAL-WORLD LOCATIONS</small>
+        </div>
+        <div class="end-card hidden" id="endCard"><div class="eyebrow">NIGHTWATCH · SHIFT REPORT</div><h2 id="endTitle">SHIFT COMPLETE</h2><p id="endText"></p><div class="result-stats" id="resultStats"></div><button id="restartBtn" class="start-btn">PLAY AGAIN <span>↻</span></button></div>
+      </div>
+      <div class="mobile-controls" id="mobileControls">
+        <div class="move-pad"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div>
+        <div class="action-pad"><button id="mobileFlash">LIGHT</button><button id="mobileCrouch">CROUCH</button><button id="mobileFire" class="fire-btn">FIRE</button></div>
+      </div>
+      <div class="hint" id="hint">WASD MOVE <i>·</i> CLICK TO FIRE <i>·</i> ESC PAUSE</div>
+    </section>
+    <footer><span>CAM 04 — EAST SERVICE HALL</span><span id="footStatus">MOTION TRACKING ACTIVE</span><span>REC <i></i> 00:00:00</span></footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
