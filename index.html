@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#090b0c" />
+  <title>THE QUIET HOURS — Anomaly Response</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.161.0/build/three.module.js"}}</script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="grain"></div><div id="vignette"></div>
+  <main id="menu" class="screen">
+    <div class="menu-top"><span class="brand-mark">QH<span> / </span>FIELD OFFICE</span><span class="top-right">ANOMALY RESPONSE DIVISION <i>•</i> EST. 1987</span></div>
+    <section class="board-wrap">
+      <div class="board-shadow"></div>
+      <div class="board">
+        <div class="board-head"><div><div class="eyebrow">NIGHT SHIFT / CASE FILE 014</div><h1>The Quiet<br/><em>Hours</em></h1></div><div class="board-status"><span class="status-dot"></span> FIELD DEPLOYMENT<br/><small>3 SITES AVAILABLE</small></div></div>
+        <div class="board-rule"></div>
+        <div class="locations" id="locations"></div>
+        <div class="board-foot"><span>SELECT A SITE TO BEGIN YOUR INVESTIGATION</span><span>NO CONTACT. OBSERVE FIRST.</span></div>
+        <div class="clip clip-a"></div><div class="clip clip-b"></div>
+      </div>
+    </section>
+    <div class="menu-bottom"><span>HEADPHONES RECOMMENDED</span><span>WASD MOVE <b>·</b> MOUSE LOOK <b>·</b> E INTERACT <b>·</b> F CAMERAS <b>·</b> LEFT CLICK FIRE</span><span>BUILD 1.04</span></div>
+  </main>
+  <div id="transition" class="transition"><div class="trans-mark">QH<span> / </span>FIELD OFFICE</div><div id="transitionLine">DISPATCHING UNIT</div><div class="trans-progress"><i></i></div></div>
+  <div id="hud" class="hidden">
+    <div class="hud-top"><div class="mission-tag"><span class="status-dot"></span><span id="missionName">SITE / 01</span></div><div class="objective"><small>ACTIVE DIRECTIVE</small><strong id="objective">Enter the residence</strong></div><button id="cameraButton" class="camera-button"><span>▣</span> CAMERAS <kbd>F</kbd></button></div>
+    <div class="crosshair"><i></i><b></b></div>
+    <div id="prompt" class="prompt"></div>
+    <div class="hud-bottom"><div class="device-status"><div class="device-icon">⌁</div><div><small>RESONANCE EMITTER</small><strong><span id="hitCount">00</span><i> / 05</i> DISCHARGES</strong></div></div><div class="location-readout"><span class="readout-dot"></span><span id="roomName">FRONT WALK</span></div><div class="controls-hint">WASD <span>MOVE</span> <b>·</b> SHIFT <span>RUN</span> <b>·</b> LMB <span>FIRE</span></div></div>
+    <div id="mobileControls" class="mobile-controls"><div class="stick-zone" id="stickZone"><div class="stick" id="stick"></div></div><div class="look-zone" id="lookZone"></div><button id="mobileFire" class="mobile-fire">⌁</button><button id="mobileCam" class="mobile-cam">▣</button></div>
+  </div>
+  <section id="cameraOverlay" class="camera-overlay hidden">
+    <header class="cctv-header"><div class="cctv-brand"><span class="cctv-dot"></span> NIGHTWATCH <i> / </i> LOCAL MONITORING</div><div class="cctv-time" id="cctvTime">02:14:08 AM</div><button id="closeCameras">× <span>ESC</span></button></header>
+    <div class="monitor-frame"><div class="monitor-label"><span id="camNumber">CAM 01</span><b>● LIVE</b></div><div class="feed-wrap"><canvas id="feedCanvas"></canvas><div id="feedNoise"></div><div class="feed-lines"></div><div class="feed-corners"></div><div class="feed-meta"><span id="camRoom">LIVING ROOM</span><span>REC <i>●</i></span></div></div><div class="monitor-footer"><span id="camDescription">WEST WING / WIDE ANGLE</span><span>IR <b>ON</b> &nbsp; MOTION <b id="motionAlert">CLEAR</b></span></div></div>
+    <nav id="cameraList" class="camera-list"></nav>
+    <div class="cctv-bottom"><span>USE <b>← →</b> OR SELECT A FEED</span><span>F / ESC TO RETURN TO FIELD</span><span>SIGNAL <b>▮▮▮▮▯</b></span></div>
+  </section>
+  <div id="toast" class="toast"></div>
+  <div id="endScreen" class="end-screen hidden"><div class="end-card"><div class="eyebrow">CASE FILE 014 / CLOSED</div><h2>Silence, at last.</h2><p>The resonance field has dispersed the presence. Dawn is on its way.</p><button id="returnMenu">RETURN TO OFFICE</button></div></div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
