@@ -13,6 +13,7 @@ const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.05,160);came
 const clock=new THREE.Clock();let elapsed=0,playing=false,inside=false,phase='menu';
 let yaw=0,pitch=0,hitCount=0,fireCooldown=0,flashTime=0,scareCooldown=0,toastTimer=0;
 let run=false,doorOpen=false,fireHeld=false,encounterTimer=10,encounterAge=0,moveTimer=0;
+let cinematic=null,cinematicTimer=0;
 
 const player=new THREE.Vector3(0,1.7,11);camera.position.copy(player);
 const creatureRay=new THREE.Raycaster();const cameras=[];let cameraOpen=false,selectedCamera=0;
@@ -86,10 +87,15 @@ const list=$('#locations');locations.forEach((s,i)=>{const card=document.createE
 function dispatch(i,s){
  playing=false;phase='transition';$('#menu').classList.add('hide');
  const tr=$('#transition');tr.classList.add('active');$('#transitionLine').textContent=`DISPATCHING UNIT / ${s.title.toUpperCase()}`;
- setTimeout(()=>{tr.classList.remove('active');$('#hud').classList.remove('hidden');$('#objective').textContent='Enter the residence';$('#missionName').textContent=`SITE / ${s.code}`;menuSet.visible=false;player.set(0,1.7,11);camera.position.copy(player);yaw=0;pitch=0;playing=true;inside=false;phase='playing';encounterTimer=8},900);
+ setTimeout(()=>{
+  tr.classList.remove('active');$('#hud').classList.remove('hidden');$('#objective').textContent='Enter the residence';$('#missionName').textContent=`SITE / ${s.code}`;
+  menuSet.visible=false;inside=false;player.set(0,1.7,11);camera.position.copy(player);yaw=0;pitch=.05;
+  cinematic={kind:'arrival',elapsed:0,duration:3.8};cinematicTimer=0;
+  playing=true;phase='playing';encounterTimer=8;
+ },900);
 }
 
-function enterHouse(){if(inside)return;inside=true;player.set(0,1.7,1.9);camera.position.copy(player);$('#objective').textContent='Locate and neutralize the presence';showToast('RESIDENCE ENTERED');}
+function enterHouse(){if(inside)return;inside=true;player.set(0,1.7,1.9);camera.position.copy(player);yaw=0;pitch=0;cinematic={kind:'entry',elapsed:0,duration:2.8};$('#objective').textContent='Locate and neutralize the presence';showToast('RESIDENCE ENTERED');}
 
 // Anomaly rig.
 const anomaly=new THREE.Group();scene.add(anomaly);
@@ -134,7 +140,13 @@ const stick={x:0,y:0,touch:null},stickZone=$('#stickZone'),stickKnob=$('#stick')
 if(stickZone){stickZone.addEventListener('pointerdown',e=>{stick.touch=e.pointerId;stickZone.setPointerCapture(e.pointerId);updateStick(e)});stickZone.addEventListener('pointermove',e=>{if(e.pointerId===stick.touch)updateStick(e)});for(const ev of ['pointerup','pointercancel'])stickZone.addEventListener(ev,e=>{if(e.pointerId===stick.touch){stick.touch=null;stick.x=0;stick.y=0;stickKnob.style.transform='translate(0,0)'}})}
 function updateStick(e){const r=stickZone.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=r.width*.32;if(l>m){dx*=m/l;dy*=m/l}stick.x=dx/m;stick.y=dy/m;stickKnob.style.transform=`translate(${dx}px,${dy}px)`}
 let lookTouch=null,lastLookX=0,lastLookY=0;const lookZone=$('#lookZone');
-if(lookZone){lookZone.addEventListener('pointerdown',e=>{lookTouch=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;lookZone.setPointerCapture(e.pointerId)});lookZone.addEventListener('pointermove',e=>{if(e.pointerId!==lookTouch)return;yaw-=(e.clientX-lastLookX)*.0065;pitch-=(e.clientY-lastLookY)*.0055;pitch=Math.max(-1.25,Math.min(1.25,pitch));lastLookX=e.clientX;lastLookY=e.clientY});for(const ev of ['pointerup','pointercancel'])lookZone.addEventListener(ev,e=>{if(e.pointerId===lookTouch)lookTouch=null})}
+if(lookZone){
+ const beginLook=e=>{if(e.pointerType==='mouse'||cameraOpen||cinematic)return;e.preventDefault();lookTouch=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;lookZone.setPointerCapture?.(e.pointerId);lookZone.classList.add('active')};
+ const moveLook=e=>{if(e.pointerId!==lookTouch)return;e.preventDefault();const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;const portrait=innerHeight>innerWidth;yaw-=dx*(portrait?.0072:.0062);pitch-=dy*(portrait?.0062:.0052);pitch=Math.max(-1.25,Math.min(1.25,pitch));lastLookX=e.clientX;lastLookY=e.clientY};
+ const endLook=e=>{if(e.pointerId!==lookTouch)return;lookTouch=null;lookZone.classList.remove('active')};
+ lookZone.addEventListener('pointerdown',beginLook,{passive:false});lookZone.addEventListener('pointermove',moveLook,{passive:false});for(const ev of ['pointerup','pointercancel','lostpointercapture'])lookZone.addEventListener(ev,endLook);
+ addEventListener('blur',()=>{lookTouch=null;lookZone.classList.remove('active')});document.addEventListener('visibilitychange',()=>{if(document.hidden){lookTouch=null;lookZone.classList.remove('active')}});
+}
 $('#mobileFire')?.addEventListener('pointerdown',e=>{e.preventDefault();if(playing&&!cameraOpen){audioOn();shoot()}});
 
 function interact(){if(!playing)return;if(!inside){const dist=Math.hypot(player.x,player.z-8.1);if(dist<3.2||Math.hypot(player.x,player.z-3.55)<2.4){doorOpen=true;enterHouse()}else showToast('MOVE CLOSER TO THE FRONT DOOR')}}
@@ -146,8 +158,22 @@ function chooseAnomalyTarget(){const rooms=['CONTROL ROOM','LIVING ROOM','KITCHE
 function updateAnomaly(dt){if(!inside||phase!=='playing')return;encounterTimer-=dt;if(encounterTimer<=0&&!anomaly.visible){chooseAnomalyTarget();anomaly.visible=true;anomaly.position.set(anomalyTarget.x+(Math.random()-.5)*3,0,anomalyTarget.z+(Math.random()-.5)*3);encounterTimer=18+Math.random()*14;cue('sting');showToast('UNIDENTIFIED MOVEMENT DETECTED')}if(!anomaly.visible)return;encounterAge+=dt;moveTimer-=dt;if(moveTimer<=0)chooseAnomalyTarget();const dx=anomalyTarget.x-anomaly.position.x,dz=anomalyTarget.z-anomaly.position.z,dist=Math.hypot(dx,dz);if(dist>.2){const speed=(anomalyMode==='stalk'?1.05:.62)*dt;anomaly.position.x+=dx/dist*speed;anomaly.position.z+=dz/dist*speed}else anomaly.rotation.y+=dt*.5;const faceDir=Math.atan2(player.x-anomaly.position.x,player.z-anomaly.position.z);anomaly.rotation.y+=(faceDir-anomaly.rotation.y)*Math.min(1,dt*2);limbs.forEach((l,i)=>{l.rotation.z=.18*Math.sin(elapsed*2.1+i*1.7);l.rotation.x=.25*Math.cos(elapsed*1.8+i)});motes.forEach((m,i)=>m.position.y=.4+(i%9)*.31+Math.sin(elapsed*1.3+i)*.08);mantle.rotation.y=Math.sin(elapsed*.7)*.04;anomaly.position.y=.05+Math.sin(elapsed*1.6)*.035;if(anomaly.position.distanceTo(player)<2.15&&scareCooldown<=0){scareCooldown=9;cue('sting');showToast('IT FOUND YOU—BREAK LINE OF SIGHT')}}
 
 function updateMovement(dt){if(!playing||cameraOpen)return;let mx=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+stick.x,mz=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)-stick.y;const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len}const moving=len>.08;run=keys.has('ShiftLeft')||keys.has('ShiftRight');const speed=(run?4.2:2.65)*dt,forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dx=(right.x*mx+forward.x*mz)*speed,dz=(right.z*mx+forward.z*mz)*speed,nx=player.x+dx,nz=player.z+dz;if(!blocked(nx,player.z))player.x=nx;if(!blocked(player.x,nz))player.z=nz;camera.position.copy(player);camera.position.y=player.y+(moving?Math.abs(Math.sin(elapsed*(run?11:7)))*.035:Math.sin(elapsed*1.4)*.008);camera.rotation.set(pitch,yaw,moving?Math.sin(elapsed*(run?8:5))*0.012:0)}
+function updateCinematic(dt){
+ if(!cinematic)return;
+ cinematic.elapsed+=dt;const t=Math.min(1,cinematic.elapsed/cinematic.duration),ease=t*t*(3-2*t);
+ if(cinematic.kind==='arrival'){
+  camera.position.set(THREE.MathUtils.lerp(-5.8,player.x,ease),THREE.MathUtils.lerp(2.8,player.y,ease)+Math.sin(t*Math.PI)*.32,THREE.MathUtils.lerp(7.2,player.z,ease));
+  yaw=THREE.MathUtils.lerp(.48,0,ease);pitch=THREE.MathUtils.lerp(-.16,.05,ease);
+ }else if(cinematic.kind==='entry'){
+  camera.position.set(THREE.MathUtils.lerp(0,player.x,ease),THREE.MathUtils.lerp(2.05,player.y,ease)+Math.sin(t*Math.PI)*.18,THREE.MathUtils.lerp(2.8,player.z,ease));
+  yaw=THREE.MathUtils.lerp(.18,0,ease);pitch=THREE.MathUtils.lerp(-.08,0,ease);
+ }
+ camera.rotation.set(pitch,yaw,Math.sin(t*Math.PI*2)*.018*(1-t));
+ if(t>=1)cinematic=null;
+}
+
 function updatePrompt(){if(!playing||cameraOpen)return;const text=!inside&&Math.hypot(player.x,player.z-3.55)<2.4?'E  OPEN FRONT DOOR':'';$('#prompt').textContent=text;$('#prompt').classList.toggle('show',!!text)}
 function renderCCTV(){if(!cameraOpen)return;const c=cameras[selectedCamera];feedRenderer.render(scene,c.camera);const now=new Date();$('#cctvTime').textContent=now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});updateCameraUI()}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;updateMovement(dt);updateAnomaly(dt);updatePrompt();if(fireHeld&&flashTime<=0&&phase==='playing')shoot();fireCooldown=Math.max(0,fireCooldown-dt);flashTime=Math.max(0,flashTime-dt);scareCooldown=Math.max(0,scareCooldown-dt);if(flashTime<=0){muzzleFlash.visible=false;glow.intensity=0}core.material.emissiveIntensity=.8+Math.sin(elapsed*4)*.25;if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show')}if(inside)$('#roomName').textContent=areaAt(player.x,player.z);if(cameraOpen)renderCCTV();else renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;updateCinematic(dt);updateMovement(dt);updateAnomaly(dt);updatePrompt();if(fireHeld&&flashTime<=0&&phase==='playing')shoot();fireCooldown=Math.max(0,fireCooldown-dt);flashTime=Math.max(0,flashTime-dt);scareCooldown=Math.max(0,scareCooldown-dt);if(flashTime<=0){muzzleFlash.visible=false;glow.intensity=0}core.material.emissiveIntensity=.8+Math.sin(elapsed*4)*.25;if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show')}if(inside)$('#roomName').textContent=areaAt(player.x,player.z);if(cameraOpen)renderCCTV();else renderer.render(scene,camera)}
 
 resize();animate();
